@@ -34,7 +34,25 @@ depends_on = []
 [[modules]]
 path = "terok_util.setup"
 layer = "foundation"
-depends_on = ["terok_util.paths", "terok_util.fs"]
+depends_on = ["terok_util.paths", "terok_util.fs", "terok_util.api_errors"]
+
+# Errors and events a method reports — stdlib-only, flattened in the barrel.
+[[modules]]
+path = "terok_util.api_errors"
+layer = "foundation"
+depends_on = []
+
+[[modules]]
+path = "terok_util.api_events"
+layer = "foundation"
+depends_on = []
+
+# The method table and its transports.  Imports ``pydantic``, so it stays
+# out of the barrel.
+[[modules]]
+path = "terok_util.api"
+layer = "foundation"
+depends_on = ["terok_util.api_errors", "terok_util.api_events", "terok_util.cli_types"]
 
 # CLI registry types (CommandDef / ArgDef / CommandTree) shared by
 # every sibling that builds a CLI tree.
