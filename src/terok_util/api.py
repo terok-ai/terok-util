@@ -257,20 +257,20 @@ def call(table: MethodTable, method: str, parameters: str = "{}", *, more: bool 
 
 
 @contextlib.contextmanager
-def errors_for_people(hints: Mapping[str, str] | None = None) -> Iterator[None]:
+def errors_for_people(hint: Callable[[ApiError], str | None] | None = None) -> Iterator[None]:
     """Report a raised [`ApiError`][terok_util.api_errors.ApiError] to a person.
 
     The message goes to stderr as ``error: …``, followed by ``hint: …``
-    when *hints* holds one for the error's name, and the process exits with
-    the error's code.  The library names what failed; the frontend keeps
-    the remedies in *hints*, because only it knows the commands to suggest.
+    when *hint* has a next step for the error, and the process exits with
+    the error's code.  The library names what failed; the frontend words
+    the remedy, because only it knows the commands to suggest.
     """
     try:
         yield
     except ApiError as exc:
         print(f"error: {exc}", file=sys.stderr)
-        if hint := (hints or {}).get(exc.error_name):
-            print(f"hint: {hint}", file=sys.stderr)
+        if hint and (next_step := hint(exc)):
+            print(f"hint: {next_step}", file=sys.stderr)
         raise SystemExit(exc.exit_code) from None
 
 

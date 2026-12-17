@@ -317,10 +317,17 @@ class TestErrorsForPeople:
     """A human command reports an ApiError as error and hint lines, with its exit code."""
 
     def test_error_and_hint(self, capsys: pytest.CaptureFixture[str]) -> None:
-        with pytest.raises(SystemExit) as caught, errors_for_people({"ShelfNotFound": "look"}):
-            raise ShelfNotFoundError("no shelf 'a'")
+        def hint(error: ApiError) -> str | None:
+            return (
+                f"look for {error.parameters['shelf']}"
+                if error.error_name == "ShelfNotFound"
+                else None
+            )
+
+        with pytest.raises(SystemExit) as caught, errors_for_people(hint):
+            raise ShelfNotFoundError("no shelf 'a'", shelf="a")
         assert caught.value.code == ShelfNotFoundError.exit_code
-        assert capsys.readouterr().err == "error: no shelf 'a'\nhint: look\n"
+        assert capsys.readouterr().err == "error: no shelf 'a'\nhint: look for a\n"
 
     def test_no_hint(self, capsys: pytest.CaptureFixture[str]) -> None:
         with pytest.raises(SystemExit) as caught, errors_for_people():
