@@ -20,6 +20,7 @@ from pathlib import Path
 
 from packaging.version import InvalidVersion, Version
 
+from .api_errors import ApiError
 from .fs import ensure_dir
 from .paths import _platform_state_base
 
@@ -277,12 +278,16 @@ def python_identity() -> str:
     return json.dumps([str(executable), sys.version, identity])
 
 
-class SetupRequiredError(RuntimeError):
+class SetupRequiredError(ApiError, RuntimeError):
     """Setup must complete before an operation may change running tasks."""
+
+    exit_code = 3
 
 
 class SetupDowngradeError(SetupRequiredError):
     """Newer installed setup cannot be replaced by an older package."""
+
+    exit_code = 4
 
 
 def _valid_receipt(receipt: object) -> bool:

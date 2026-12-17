@@ -50,9 +50,12 @@ CONTRACT_EXIT_CODE = 3
 
 #: Importing the `terok_util` barrel must pull none of these.  Each is a
 #: real cost the barrel promises not to charge a caller who only wants,
-#: say, `sanitize_tty`: the YAML round-tripper, the template engine
-#: behind the matrix runner, and the matrix engine itself.
+#: say, `sanitize_tty`: the method table and the pydantic codec behind
+#: it, the YAML round-tripper, the template engine behind the matrix
+#: runner, and the matrix engine itself.
 LAZY_FORBIDDEN_PREFIXES = (
+    "pydantic",
+    "terok_util.api",
     "ruamel",
     "jinja2",
     "terok_util.matrix",
