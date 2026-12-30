@@ -66,6 +66,16 @@ def test_debian12_installs_podman_init_helper(tmp_path: Path) -> None:
     assert "catatonit" in packages
 
 
+@pytest.mark.parametrize("flavor", ["podman", "dbus"])
+def test_podman_image_installs_su(tmp_path: Path, flavor: str) -> None:
+    """The slot starts its tests through ``su``, which the base image lacks."""
+    config = load_fixture(tmp_path, minimal_yml(flavor, "podman"))
+    rendered = render_containerfile(config, "podman")
+    packages = rendered.partition("dnf install")[2].partition("&&")[0].split()
+
+    assert "util-linux" in packages
+
+
 def test_missing_template_error_is_catchable_as_oserror(tmp_path: Path) -> None:
     """TemplateNotFound must stay in the OSError family cli.main catches.
 

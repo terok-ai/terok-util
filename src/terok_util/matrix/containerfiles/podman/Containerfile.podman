@@ -8,8 +8,9 @@ FROM quay.io/podman/stable:latest
 
 {% include "_header.j2" %}
 
+# util-linux: the base image has no ``su``, which starts the tests as 'podman'.
 RUN dnf install -y \
-    nftables dnsmasq python3 python3-pip e2fsprogs \
+    nftables dnsmasq python3 python3-pip e2fsprogs util-linux \
     git curl bind-utils \
     $EXTRA_PACKAGES \
     && dnf clean all

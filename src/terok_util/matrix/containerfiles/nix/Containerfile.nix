@@ -5,8 +5,8 @@
 # wrapped-Python setup so we can assert that ``[sys.executable, '-m',
 # 'terok.cli.main', ...]`` re-entry still works (terok-ai/terok#717).
 #
-# We don't package terok as a Nix derivation; we just install it with
-# pip inside a ``nix profile``-installed Python, which is enough to
+# We don't package terok as a Nix derivation; we just install it into a
+# venv of a ``nix profile``-installed Python, which is enough to
 # get the Nix wrapping behaviour on the interpreter.  Building a full
 # nixpkgs derivation for terok-* siblings is a separate, much larger
 # project.
@@ -16,7 +16,7 @@ FROM docker.io/nixos/nix:latest
 {% include "_header.j2" %}
 
 # Pre-populate the system profile with what the tests need at runtime:
-# wrapped python + pip and awk.  Bash and git-minimal already ship in
+# wrapped python and awk.  Bash and git-minimal already ship in
 # the base image's profile; adding ``nixpkgs#bash`` or ``nixpkgs#git``
 # here conflicts on shared files (``bash/printenv``, ``bin/git-shell``).
 #
@@ -39,18 +39,17 @@ RUN nix --extra-experimental-features 'nix-command flakes' \
         nixpkgs#gawk \
         nixpkgs#nftables
 
-# ``python312`` and ``python312Packages.pip`` are *separate* derivations
-# that don't share a site-packages; installing them side-by-side leaves
-# ``python3.12 -m pip`` unable to find pip.
-# ``python312.withPackages(ps: [ ps.pip ])`` builds a wrapped python
-# whose sys.path includes the listed packages — what we actually want.
+# ``withPackages`` builds the wrapped python this slot is about; plain
+# ``python312`` is not wrapped.  The list stays empty: ``venv`` brings its
+# own pip, and nixpkgs drops 3.12 from its packages one by one, which
+# would break this build again.
 #
 # That expression isn't a valid flakeref attrpath (``profile add`` only
 # parses dot-separated names there), so feed it via ``--expr``.
 # ``--impure`` is required by ``builtins.getFlake``.
 RUN nix --extra-experimental-features 'nix-command flakes' \
         profile add --impure --expr \
-        '(builtins.getFlake "nixpkgs").legacyPackages.${builtins.currentSystem}.python312.withPackages (ps: [ ps.pip ])'
+        '(builtins.getFlake "nixpkgs").legacyPackages.${builtins.currentSystem}.python312.withPackages (ps: [ ])'
 
 # uv must come from nixpkgs: the manylinux wheel pip would otherwise
 # install into the venv is dynamically linked against the FHS ld-linux

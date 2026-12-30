@@ -7,9 +7,10 @@ FROM quay.io/podman/stable:latest
 
 {% include "_header.j2" %}
 
+# util-linux: the base image has no ``su``, which starts the tests as 'podman'.
 RUN dnf install -y \
     dbus-daemon \
-    e2fsprogs \
+    e2fsprogs util-linux \
     gcc python3-devel dbus-devel glib2-devel pkgconf meson \
     python3 python3-pip \
     git curl \
