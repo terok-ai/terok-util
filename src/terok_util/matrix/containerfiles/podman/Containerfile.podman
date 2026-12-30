@@ -8,8 +8,9 @@ FROM quay.io/podman/stable:latest
 
 {% include "_header.j2" %}
 
+# util-linux: the base image has no ``su``, which starts the tests as 'podman'.
 RUN dnf install -y \
-    nftables dnsmasq python3 python3-pip e2fsprogs \
+    nftables dnsmasq python3 python3-pip e2fsprogs util-linux \
     git curl bind-utils \
     $EXTRA_PACKAGES \
     && dnf clean all
@@ -17,8 +18,8 @@ RUN dnf install -y \
 # Ensure runtime dir exists for the pre-existing 'podman' user
 RUN mkdir -p /run/user/$(id -u podman) && chown podman:podman /run/user/$(id -u podman)
 
-# Two overrides via a conf.d drop-in (the base image already defines
-# [containers] in the main file, and TOML rejects a duplicate header):
+# Two overrides via a conf.d drop-in.  Podman reads these in name order, and
+# the base image sets its own values in one too, so ours has to sort last:
 #
 # - keyring: disable the per-container kernel keyring — prevents
 #   kernel keyring leak / EDQUOT.
@@ -30,7 +31,7 @@ RUN mkdir -p /run/user/$(id -u podman) && chown podman:podman /run/user/$(id -u 
 #   every other slot.
 RUN mkdir -p /etc/containers/containers.conf.d \
     && printf '[containers]\nkeyring = false\nnetns = "private"\n' \
-        > /etc/containers/containers.conf.d/00-matrix.conf
+        > /etc/containers/containers.conf.d/99-matrix.conf
 
 {% include "_registry-mirrors.j2" %}
 

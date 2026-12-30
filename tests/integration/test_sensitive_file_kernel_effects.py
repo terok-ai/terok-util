@@ -7,10 +7,10 @@
 helper every sibling routes a secret through — SSH keys, vault
 passphrases, gate tokens.  Its guarantees are stated in terms of things
 a mock cannot produce: a file mode that survives a hostile *process*
-umask, a parent directory clamped to ``0o700`` whatever it was before,
-and an ``O_EXCL | O_NOFOLLOW`` open that refuses to let a planted
-symlink redirect the write.  Patching ``os.open`` and asserting on the
-flag integer proves the flags were *passed*; only the VFS can say what
+umask, a missing parent directory made ``0o700`` while an existing one
+keeps its mode, and an ``O_EXCL | O_NOFOLLOW`` open that refuses to let a
+planted symlink redirect the write.  Patching ``os.open`` and asserting on
+the flag integer proves the flags were *passed*; only the VFS can say what
 they mean — and it says different things on overlayfs, on tmpfs, on
 musl, and under a root uid that carries ``CAP_DAC_OVERRIDE``.
 
@@ -89,11 +89,12 @@ def test_secret_is_0600_whatever_the_umask(child_json, tmp_path, umask) -> None:
 
     assert result["created"] is True
     assert result["file_mode"] == SENSITIVE_FILE_MODE
+    assert result["parent_mode"] == SENSITIVE_PARENT_MODE
     assert result["content"] == _SECRET
 
 
-def test_parent_directory_is_clamped_to_0700(child_json, tmp_path) -> None:
-    """A pre-existing world-writable parent is tightened, not accepted."""
+def test_existing_parent_directory_keeps_its_mode(child_json, tmp_path) -> None:
+    """The helper creates private parents, but a directory someone shares stays shared."""
     parent = tmp_path / "secrets"
     parent.mkdir()
     parent.chmod(WORLD_WRITABLE_DIR_MODE)
@@ -102,8 +103,8 @@ def test_parent_directory_is_clamped_to_0700(child_json, tmp_path) -> None:
         _WRITE_PROBE.format(umask=PERMISSIVE_UMASK, path=str(parent / "token"), content=_SECRET)
     )
 
-    assert result["parent_mode"] == SENSITIVE_PARENT_MODE
-    assert _mode_of(parent) == SENSITIVE_PARENT_MODE
+    assert result["file_mode"] == SENSITIVE_FILE_MODE
+    assert result["parent_mode"] == WORLD_WRITABLE_DIR_MODE
 
 
 def test_existing_file_is_not_overwritten(tmp_path) -> None:
