@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -74,6 +75,18 @@ def test_podman_image_installs_su(tmp_path: Path, flavor: str) -> None:
     packages = rendered.partition("dnf install")[2].partition("&&")[0].split()
 
     assert "util-linux" in packages
+
+
+def test_podman_image_overrides_the_base_images_drop_ins(tmp_path: Path) -> None:
+    """Podman reads drop-ins in name order; the base image's ask for the host's netns."""
+    config = load_fixture(tmp_path, minimal_yml(slot="podman"))
+    rendered = render_containerfile(config, "podman")
+    base_image_drop_ins = ("20-image_build.conf", "30-image_build-rootless.conf")
+    ours = re.search(r"> /etc/containers/containers\.conf\.d/(\S+)", rendered)
+
+    assert 'netns = "private"' in rendered
+    assert ours
+    assert ours[1] > max(base_image_drop_ins)
 
 
 def test_missing_template_error_is_catchable_as_oserror(tmp_path: Path) -> None:

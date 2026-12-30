@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Jiri Vyskocil
 # SPDX-License-Identifier: Apache-2.0
 
-# Manjaro (Arch family, rolling, systemd and AppArmor): podman 6.0.x, pasta.
+# Manjaro (Arch family, rolling, systemd and AppArmor): podman 6.2.x, pasta.
 #
 # This is the first podman-6 slot, and the AppArmor-enforcing slot. Manjaro
 # ships an enforcing AppArmor profile for /usr/{bin,sbin}/dnsmasq and for
