@@ -10,6 +10,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v0.5.2 — Secondary Phase Modulator
+
+* ci: tell Sonar which release the scanned code follows in https://github.com/terok-ai/terok-util/pull/224
+
+**Full Changelog**: https://github.com/terok-ai/terok-util/compare/v0.5.1...v0.5.2
+
 ## v0.5.1 — Babel
 
 Maintenance release: the library does not change. The images of the test matrix build and run again, with their expected Podman versions up to date ([#220](https://github.com/terok-ai/terok-util/pull/220)). The build and CI dependencies are up to date.
