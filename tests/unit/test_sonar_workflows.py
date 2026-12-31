@@ -80,6 +80,7 @@ def test_scanner_uses_preserved_trusted_settings(name: str, tmp_path: Path) -> N
     args = scanner["with"]["args"].replace("${{ runner.temp }}", str(runner_temp))
     for key in ("PR_NUMBER", "PR_REF", "PR_BASE", "PR_SHA"):
         args = args.replace("${{ env." + key + " }}", "fixture")
+    args = args.replace("${{ steps.release.outputs.version }}", "fixture")
     properties = dict(arg.removeprefix("-D").split("=", 1) for arg in shlex.split(args))
     selected = Path(properties["project.settings"])
     assert not selected.is_relative_to(workspace)
@@ -109,3 +110,32 @@ assert props['sonar.scanner.apiBaseUrl'] == os.environ['EXPECTED_API']
         },
         check=True,
     )
+
+
+@pytest.mark.parametrize(
+    ("tags", "version"),
+    [(["v0.5.0", "v0.5.1a1"], "0.5.0"), (["v0.1.0a1"], "0"), ([], "0")],
+    ids=["released", "alphas-only", "untagged"],
+)
+def test_scan_names_the_last_final_release(tags: list[str], version: str, tmp_path: Path) -> None:
+    """The scanned commit follows the last final release, whatever alphas came after it."""
+    steps = load((WORKFLOWS / "fleet-sonar.yml").read_text())["jobs"]["sonar"]["steps"]
+    release = next(step for step in steps if step.get("id") == "release")
+    git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid"]
+    subprocess.run([*git, "init", "-q"], cwd=tmp_path, check=True)
+    for tag in (*tags, None):
+        subprocess.run(
+            [*git, "commit", "-q", "--allow-empty", "-m", "change"], cwd=tmp_path, check=True
+        )
+        if tag:
+            subprocess.run([*git, "tag", tag], cwd=tmp_path, check=True)
+
+    output = tmp_path / "output"
+    subprocess.run(
+        ["bash", "-e", "-c", release["run"]],
+        cwd=tmp_path,
+        env=os.environ | {"GITHUB_OUTPUT": str(output)},
+        check=True,
+    )
+
+    assert output.read_text() == f"version={version}\n"
