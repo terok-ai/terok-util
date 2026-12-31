@@ -136,6 +136,15 @@ jobs:
           name: bandit
           path: reports
 
+      # Sonar's new-code period starts at the previous version it was told.
+      # Without one, everything since the project's first scan counts as new.
+      # A package before its first final release scans as version 0.
+      - name: Resolve last final release
+        id: release
+        run: |
+          version=$(git describe --tags --abbrev=0 --exclude '*a[0-9]*' || echo 0)
+          echo "version=${version#v}" >> "$GITHUB_OUTPUT"
+
       - name: SonarQube Cloud scan
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
@@ -146,3 +155,4 @@ jobs:
             -Dproject.settings=${{ runner.temp }}/terok-sonar/sonar-project.properties
             -Dsonar.host.url=https://sonarcloud.io
             -Dsonar.scanner.apiBaseUrl=https://api.sonarcloud.io
+            -Dsonar.projectVersion=${{ steps.release.outputs.version }}
