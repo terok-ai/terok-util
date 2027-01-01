@@ -16,6 +16,13 @@ and [terok](https://github.com/terok-ai/terok).
 
 What lives here, by module:
 
+* [`api`][terok_util.api] — the method table a package offers programs
+  ([`Method`][terok_util.api.Method], [`MethodTable`][terok_util.api.MethodTable],
+  [`api_commands`][terok_util.api.api_commands]); a submodule, because it
+  imports pydantic.  Its errors and events are stdlib-only and flattened
+  here: [`ApiError`][terok_util.api_errors.ApiError],
+  [`emit`][terok_util.api_events.emit],
+  [`WarningEvent`][terok_util.api_events.WarningEvent].
 * [`cli_types`][terok_util.cli_types] — argparse-driven CLI registry
   vocabulary: [`CommandDef`][terok_util.cli_types.CommandDef],
   [`ArgDef`][terok_util.cli_types.ArgDef],
@@ -75,6 +82,10 @@ without notice.
 """
 
 from __future__ import annotations
+
+# ── API errors and events (the method table is ``terok_util.api``) ─
+from .api_errors import ApiError
+from .api_events import WarningEvent, emit
 
 # ── CLI registry types ────────────────────────────────────────────
 from .cli_types import ArgDef, CommandDef, CommandTree, KeyRow, LazyHandler
@@ -149,6 +160,7 @@ from .untrusted_fs import (
 # code.
 
 __all__ = [
+    "ApiError",
     "ArgDef",
     "BestEffortLogger",
     "CommandDef",
@@ -165,9 +177,11 @@ __all__ = [
     "SetupRequiredError",
     "SetupStatus",
     "UnsafePathError",
+    "WarningEvent",
     "configure",
     "confine_filesystem",
     "deep_merge",
+    "emit",
     "journald_available",
     "tee_output",
     "ensure_dir",

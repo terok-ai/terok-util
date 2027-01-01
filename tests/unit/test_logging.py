@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from terok_util.api_events import WarningEvent, events_to
 from terok_util.logging import BestEffortLogger
 
 
@@ -85,6 +86,18 @@ class TestWarnUser:
         content = log.read_text(encoding="utf-8")
         assert "\x1bseq" in content
         assert "WARNING: [comp] raw" in content
+
+    def test_a_listening_call_receives_an_event_instead(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture
+    ) -> None:
+        """Under ``api call --more`` the warning is an event, not a stderr line; the log keeps it."""
+        log = tmp_path / "terok.log"
+        seen: list[WarningEvent] = []
+        with events_to(seen.append):
+            BestEffortLogger(lambda: log).warn_user("image", "could not stage")
+        assert seen == [WarningEvent(component="image", message="could not stage")]
+        assert capsys.readouterr().err == ""
+        assert "WARNING: [image] could not stage" in log.read_text(encoding="utf-8")
 
 
 class TestSoftFail:

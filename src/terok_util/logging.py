@@ -24,6 +24,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TextIO
 
+from .api_events import WarningEvent, emit
 from .fs import ensure_dir
 from .journal import (
     PRIORITY_ERR,
@@ -100,22 +101,25 @@ class BestEffortLogger:
         self.log(message, level="WARNING")
 
     def warn_user(self, component: str, message: str) -> None:
-        """Print a structured warning to stderr and append it to the log file.
+        """Report a warning to whoever runs the call, and append it to the log file.
 
-        Stderr output is run through
+        A call that listens for events (``api call --more``) receives a
+        [`WarningEvent`][terok_util.api_events.WarningEvent]; otherwise the
+        warning goes to stderr for people.  Stderr output is run through
         [`sanitize_tty`][terok_util.security.sanitize_tty] so attacker
         bytes in *component* / *message* (e.g. originating from foreign
         config files) can't smuggle terminal escapes into the operator's
         terminal.  The file-side write is unsanitised so the log keeps
         the original bytes for forensic review.
         """
-        try:
-            print(
-                f"Warning [{sanitize_tty(component)}]: {sanitize_tty(message)}",
-                file=sys.stderr,
-            )
-        except Exception:  # nosec B110 - intentionally silent
-            pass
+        if not emit(WarningEvent(component=component, message=message)):
+            try:
+                print(
+                    f"Warning [{sanitize_tty(component)}]: {sanitize_tty(message)}",
+                    file=sys.stderr,
+                )
+            except Exception:  # nosec B110 - intentionally silent
+                pass
         self.warning(f"[{component}] {message}")
 
 
